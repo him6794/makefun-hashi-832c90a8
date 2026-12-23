@@ -1,0 +1,85 @@
+import os, sys
+sys.setrecursionlimit(10000)
+I=os.getenv('MAKEFUN_INPUT_DIR') or os.getenv('INPUT_DIR') or '/input'
+O=os.getenv('MAKEFUN_OUTPUT_DIR') or os.getenv('OUTPUT_DIR') or '/output'
+def solve(board):
+    R=len(board); C=len(board[0]) if R else 0
+    islands=[]
+    idx={}
+    for r in range(R):
+        for c in range(C):
+            if board[r][c].isdigit(): idx[(r,c)]=len(islands); islands.append((r,c,int(board[r][c])))
+    edges=[]  # (i, j, cells list of (r,c), horizontal bool)
+    for i,(r,c,_) in enumerate(islands):
+        for dr,dc in ((-1,0),(1,0),(0,-1),(0,1)):
+            rr,cc=r+dr,c+dc; path=[]
+            while 0<=rr<R and 0<=cc<C and board[rr][cc]=='.':
+                path.append((rr,cc)); rr+=dr; cc+=dc
+            if 0<=rr<R and 0<=cc<C and board[rr][cc].isdigit():
+                j=idx[(rr,cc)]
+                if j>i: edges.append((i,j,path,dc!=0))
+    island_edges=[[] for _ in islands]
+    for ei,(i,j,_,_) in enumerate(edges):
+        island_edges[i].append(ei); island_edges[j].append(ei)
+    crossings=[]
+    for a in range(len(edges)):
+        for b in range(a+1,len(edges)):
+            if edges[a][3]==edges[b][3]: continue
+            if set(edges[a][2])&set(edges[b][2]): crossings.append((a,b))
+    edge_cross=[[] for _ in edges]
+    for a,b in crossings: edge_cross[a].append(b); edge_cross[b].append(a)
+    def propagate(dom):
+        changed=True
+        while changed:
+            changed=False
+            for i,(r,c,digit) in enumerate(islands):
+                es=island_edges[i]
+                los=[dom[e][0] for e in es]; his=[dom[e][1] for e in es]
+                if sum(los)>digit or sum(his)<digit: return False
+                for k,e in enumerate(es):
+                    nlo=max(dom[e][0], digit-(sum(his)-his[k]))
+                    nhi=min(dom[e][1], digit-(sum(los)-los[k]))
+                    if nlo>nhi: return False
+                    if (nlo,nhi)!=dom[e]: dom[e]=(nlo,nhi); changed=True
+            for a,b in crossings:
+                if dom[a][0]>0 and dom[b][1]>0: dom[b]=(dom[b][0],0); changed=True
+                if dom[b][0]>0 and dom[a][1]>0: dom[a]=(dom[a][0],0); changed=True
+                if dom[a][1]==0 and dom[b][1]>0: pass
+            # connectivity over edges that may still be used
+            if len(islands)>1:
+                parent=list(range(len(islands)))
+                def find(x):
+                    while parent[x]!=x: parent[x]=parent[parent[x]]; x=parent[x]
+                    return x
+                for e,(i,j,_,_) in enumerate(edges):
+                    if dom[e][1]>0: parent[find(i)]=find(j)
+                if len({find(i) for i in range(len(islands))})>1: return False
+        return True
+    def search(dom):
+        if not propagate(dom): return None
+        # pick edge with smallest domain >1
+        best=None; best_sz=99
+        for e,(lo,hi) in enumerate(dom):
+            if hi>lo and hi-lo+1<best_sz: best=e; best_sz=hi-lo+1
+        if best is None:
+            return [dom[e][0] for e in range(len(edges))]
+        for v in range(dom[best][1], dom[best][0]-1, -1):
+            nd=dom[:]; nd[best]=(v,v)
+            res=search(nd)
+            if res is not None: return res
+        return None
+    vals=search([(0,2)]*len(edges))
+    out=[list(row) for row in board]
+    for (i,j,path,h),v in zip(edges,vals):
+        if v:
+            ch=('-' if v==1 else '=') if h else ('|' if v==1 else '#')
+            for r,c in path: out[r][c]=ch
+    return [''.join(row) for row in out]
+os.makedirs(O,exist_ok=True)
+for f in sorted(os.listdir(I)):
+    if not f.endswith('.in'): continue
+    lines=open(I+'/'+f).read().splitlines()
+    R,C=map(int,lines[0].split())
+    board=lines[1:1+R]
+    out=solve(board)
+    open(O+'/'+f[:-3]+'.out','w').write('\n'.join(out)+'\n')
