@@ -35,16 +35,16 @@ def solve(board):
             for i,(r,c,digit) in enumerate(islands):
                 es=island_edges[i]
                 los=[dom[e][0] for e in es]; his=[dom[e][1] for e in es]
-                if sum(los)>digit or sum(his)<digit: return False
+                tlo=sum(los); thi=sum(his)
+                if tlo>digit or thi<digit: return False
                 for k,e in enumerate(es):
-                    nlo=max(dom[e][0], digit-(sum(his)-his[k]))
-                    nhi=min(dom[e][1], digit-(sum(los)-los[k]))
+                    nlo=max(dom[e][0], digit-(thi-his[k]))
+                    nhi=min(dom[e][1], digit-(tlo-los[k]))
                     if nlo>nhi: return False
                     if (nlo,nhi)!=dom[e]: dom[e]=(nlo,nhi); changed=True
             for a,b in crossings:
-                if dom[a][0]>0 and dom[b][1]>0: dom[b]=(dom[b][0],0); changed=True
-                if dom[b][0]>0 and dom[a][1]>0: dom[a]=(dom[a][0],0); changed=True
-                if dom[a][1]==0 and dom[b][1]>0: pass
+                if dom[a][0]>0 and dom[b][1]>0 and dom[b]!=(0,0): dom[b]=(0,0); changed=True
+                if dom[b][0]>0 and dom[a][1]>0 and dom[a]!=(0,0): dom[a]=(0,0); changed=True
             # connectivity over edges that may still be used
             if len(islands)>1:
                 parent=list(range(len(islands)))
@@ -60,7 +60,9 @@ def solve(board):
         # pick edge with smallest domain >1
         best=None; best_sz=99
         for e,(lo,hi) in enumerate(dom):
-            if hi>lo and hi-lo+1<best_sz: best=e; best_sz=hi-lo+1
+            if hi>lo and hi-lo+1<best_sz:
+                best=e; best_sz=hi-lo+1
+                if best_sz==2: break
         if best is None:
             return [dom[e][0] for e in range(len(edges))]
         for v in range(dom[best][1], dom[best][0]-1, -1):
