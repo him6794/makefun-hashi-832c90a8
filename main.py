@@ -35,8 +35,6 @@ def solve(board):
             a=hcell.get(cell)
             if a is not None and a!=ei and (a,ei) not in seen:
                 seen.add((a,ei)); crossings.append((a,ei))
-    edge_cross=[[] for _ in edges]
-    for a,b in crossings: edge_cross[a].append(b); edge_cross[b].append(a)
     digits=[d for _,_,d in islands]
     def propagate(dom, trail):
         changed=True
