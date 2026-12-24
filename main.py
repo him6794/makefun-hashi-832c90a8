@@ -38,6 +38,7 @@ def solve(board):
     digits=[d for _,_,d in islands]
     def propagate(dom, trail):
         changed=True
+        need_conn = True
         while changed:
             changed=False
             for i in range(len(islands)):
@@ -62,8 +63,10 @@ def solve(board):
                 if dom[b][0]>0 and dom[a][1]>0:
                     if not trail or trail[-1][0]!=a: trail.append((a, dom[a]))
                     dom[a]=(0,0); changed=True
+            if changed: need_conn=True
             # connectivity over edges that may still be used
-            if len(islands)>1:
+            if need_conn and len(islands)>1:
+                need_conn=False
                 parent=list(range(len(islands)))
                 def find(x):
                     while parent[x]!=x: parent[x]=parent[parent[x]]; x=parent[x]
