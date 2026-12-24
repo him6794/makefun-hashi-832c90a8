@@ -28,7 +28,7 @@ def solve(board):
             if set(edges[a][2])&set(edges[b][2]): crossings.append((a,b))
     edge_cross=[[] for _ in edges]
     for a,b in crossings: edge_cross[a].append(b); edge_cross[b].append(a)
-    def propagate(dom):
+    def propagate(dom, trail):
         changed=True
         while changed:
             changed=False
@@ -41,10 +41,16 @@ def solve(board):
                     nlo=max(dom[e][0], digit-(thi-his[k]))
                     nhi=min(dom[e][1], digit-(tlo-los[k]))
                     if nlo>nhi: return False
-                    if (nlo,nhi)!=dom[e]: dom[e]=(nlo,nhi); changed=True
+                    if (nlo,nhi)!=dom[e]:
+                        if not trail or trail[-1][0]!=e: trail.append((e, dom[e]))
+                        dom[e]=(nlo,nhi); changed=True
             for a,b in crossings:
-                if dom[a][0]>0 and dom[b][1]>0 and dom[b]!=(0,0): dom[b]=(0,0); changed=True
-                if dom[b][0]>0 and dom[a][1]>0 and dom[a]!=(0,0): dom[a]=(0,0); changed=True
+                if dom[a][0]>0 and dom[b][1]>0 and dom[b]!=(0,0):
+                    if not trail or trail[-1][0]!=b: trail.append((b, dom[b]))
+                    dom[b]=(0,0); changed=True
+                if dom[b][0]>0 and dom[a][1]>0 and dom[a]!=(0,0):
+                    if not trail or trail[-1][0]!=a: trail.append((a, dom[a]))
+                    dom[a]=(0,0); changed=True
             # connectivity over edges that may still be used
             if len(islands)>1:
                 parent=list(range(len(islands)))
@@ -56,7 +62,10 @@ def solve(board):
                 if len({find(i) for i in range(len(islands))})>1: return False
         return True
     def search(dom):
-        if not propagate(dom): return None
+        trail=[]
+        if not propagate(dom, trail):
+            for e,old in reversed(trail): dom[e]=old
+            return None
         # pick edge with smallest domain >1
         best=None; best_sz=99
         for e,(lo,hi) in enumerate(dom):
@@ -65,10 +74,13 @@ def solve(board):
                 if best_sz==2: break
         if best is None:
             return [dom[e][0] for e in range(len(edges))]
+        saved=dom[best]
         for v in range(dom[best][1], dom[best][0]-1, -1):
-            nd=dom[:]; nd[best]=(v,v)
-            res=search(nd)
+            dom[best]=(v,v)
+            res=search(dom)
             if res is not None: return res
+        dom[best]=saved
+        for e,old in reversed(trail): dom[e]=old
         return None
     vals=search([(0,2)]*len(edges))
     out=[list(row) for row in board]
