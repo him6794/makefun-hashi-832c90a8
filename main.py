@@ -56,10 +56,10 @@ def solve(board):
                         if not trail or trail[-1][0]!=e: trail.append((e, dom[e]))
                         dom[e]=(nlo,nhi); changed=True
             for a,b in crossings:
-                if dom[a][0]>0 and dom[b][1]>0 and dom[b]!=(0,0):
+                if dom[a][0]>0 and dom[b][1]>0:
                     if not trail or trail[-1][0]!=b: trail.append((b, dom[b]))
                     dom[b]=(0,0); changed=True
-                if dom[b][0]>0 and dom[a][1]>0 and dom[a]!=(0,0):
+                if dom[b][0]>0 and dom[a][1]>0:
                     if not trail or trail[-1][0]!=a: trail.append((a, dom[a]))
                     dom[a]=(0,0); changed=True
             # connectivity over edges that may still be used
