@@ -41,16 +41,19 @@ def solve(board):
         changed=True
         while changed:
             changed=False
-            for i,(r,c,digit) in enumerate(islands):
+            for i in range(len(islands)):
+                digit=islands[i][2]
                 es=island_edges[i]
-                los=[dom[e][0] for e in es]; his=[dom[e][1] for e in es]
-                tlo=sum(los); thi=sum(his)
+                tlo=0; thi=0
+                for e in es:
+                    lo,hi=dom[e]; tlo+=lo; thi+=hi
                 if tlo>digit or thi<digit: return False
-                for k,e in enumerate(es):
-                    nlo=max(dom[e][0], digit-(thi-his[k]))
-                    nhi=min(dom[e][1], digit-(tlo-los[k]))
+                for e in es:
+                    lo,hi=dom[e]
+                    nlo=max(lo, digit-(thi-hi))
+                    nhi=min(hi, digit-(tlo-lo))
                     if nlo>nhi: return False
-                    if (nlo,nhi)!=dom[e]:
+                    if (nlo,nhi)!=(lo,hi):
                         if not trail or trail[-1][0]!=e: trail.append((e, dom[e]))
                         dom[e]=(nlo,nhi); changed=True
             for a,b in crossings:
