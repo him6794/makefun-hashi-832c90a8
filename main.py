@@ -37,12 +37,13 @@ def solve(board):
                 seen.add((a,ei)); crossings.append((a,ei))
     edge_cross=[[] for _ in edges]
     for a,b in crossings: edge_cross[a].append(b); edge_cross[b].append(a)
+    digits=[d for _,_,d in islands]
     def propagate(dom, trail):
         changed=True
         while changed:
             changed=False
             for i in range(len(islands)):
-                digit=islands[i][2]
+                digit=digits[i]
                 es=island_edges[i]
                 tlo=0; thi=0
                 for e in es:
