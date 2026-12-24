@@ -68,12 +68,19 @@ def solve(board):
             if need_conn and len(islands)>1:
                 need_conn=False
                 parent=list(range(len(islands)))
-                def find(x):
-                    while parent[x]!=x: parent[x]=parent[parent[x]]; x=parent[x]
-                    return x
                 for e,(i,j,_,_) in enumerate(edges):
-                    if dom[e][1]>0: parent[find(i)]=find(j)
-                if len({find(i) for i in range(len(islands))})>1: return False
+                    if dom[e][1]>0:
+                        ri=i
+                        while parent[ri]!=ri: parent[ri]=parent[parent[ri]]; ri=parent[ri]
+                        rj=j
+                        while parent[rj]!=rj: parent[rj]=parent[parent[rj]]; rj=parent[rj]
+                        if ri!=rj: parent[ri]=rj
+                seen_roots=set()
+                for i in range(len(islands)):
+                    ri=i
+                    while parent[ri]!=ri: parent[ri]=parent[parent[ri]]; ri=parent[ri]
+                    seen_roots.add(ri)
+                    if len(seen_roots)>1: return False
         return True
     def search(dom):
         trail=[]
