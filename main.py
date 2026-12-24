@@ -21,11 +21,20 @@ def solve(board):
     island_edges=[[] for _ in islands]
     for ei,(i,j,_,_) in enumerate(edges):
         island_edges[i].append(ei); island_edges[j].append(ei)
+    # Crossings: map each cell on a horizontal edge to that edge, then a
+    # vertical edge crosses it iff any of its cells is in the map.
     crossings=[]
-    for a in range(len(edges)):
-        for b in range(a+1,len(edges)):
-            if edges[a][3]==edges[b][3]: continue
-            if set(edges[a][2])&set(edges[b][2]): crossings.append((a,b))
+    hcell={}
+    for ei,(i,j,path,h) in enumerate(edges):
+        if h:
+            for cell in path: hcell[cell]=ei
+    seen=set()
+    for ei,(i,j,path,h) in enumerate(edges):
+        if h: continue
+        for cell in path:
+            a=hcell.get(cell)
+            if a is not None and a!=ei and (a,ei) not in seen:
+                seen.add((a,ei)); crossings.append((a,ei))
     edge_cross=[[] for _ in edges]
     for a,b in crossings: edge_cross[a].append(b); edge_cross[b].append(a)
     def propagate(dom, trail):
