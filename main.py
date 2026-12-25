@@ -36,51 +36,62 @@ def solve(board):
             if a is not None and a!=ei and (a,ei) not in seen:
                 seen.add((a,ei)); crossings.append((a,ei))
     digits=[d for _,_,d in islands]
+    edge_crossings=[[] for _ in edges]
+    for ci,(a,b) in enumerate(crossings):
+        edge_crossings[a].append(ci); edge_crossings[b].append(ci)
+    from collections import deque
     def propagate(dom, trail):
-        changed=True
-        need_conn = True
-        while changed:
-            changed=False
-            for i in range(len(islands)):
-                digit=digits[i]
-                es=island_edges[i]
+        dirty=deque(range(len(islands))); in_d=bytearray(len(islands))
+        for i in dirty: in_d[i]=1
+        pcross=deque(range(len(crossings))); in_c=bytearray(len(crossings))
+        for ci in pcross: in_c[ci]=1
+        conn_dirty=True
+        def push_island(i):
+            if not in_d[i]: in_d[i]=1; dirty.append(i)
+        def push_cross(ci):
+            if not in_c[ci]: in_c[ci]=1; pcross.append(ci)
+        def set_dom(e, nd):
+            if not trail or trail[-1][0]!=e: trail.append((e, dom[e]))
+            dom[e]=nd
+            i,j=edges[e][0],edges[e][1]
+            push_island(i); push_island(j)
+            for ci in edge_crossings[e]: push_cross(ci)
+        while dirty or pcross:
+            while dirty:
+                i=dirty.popleft(); in_d[i]=0
+                digit=digits[i]; es=island_edges[i]
                 tlo=0; thi=0
                 for e in es:
                     lo,hi=dom[e]; tlo+=lo; thi+=hi
                 if tlo>digit or thi<digit: return False
                 for e in es:
                     lo,hi=dom[e]
-                    nlo=max(lo, digit-(thi-hi))
-                    nhi=min(hi, digit-(tlo-lo))
+                    nlo=max(lo, digit-(thi-hi)); nhi=min(hi, digit-(tlo-lo))
                     if nlo>nhi: return False
                     if (nlo,nhi)!=(lo,hi):
-                        if not trail or trail[-1][0]!=e: trail.append((e, dom[e]))
-                        dom[e]=(nlo,nhi); changed=True
-            for a,b in crossings:
+                        set_dom(e,(nlo,nhi)); conn_dirty=True
+            while pcross:
+                ci=pcross.popleft(); in_c[ci]=0
+                a,b=crossings[ci]
                 if dom[a][0]>0 and dom[b][1]>0:
-                    if not trail or trail[-1][0]!=b: trail.append((b, dom[b]))
-                    dom[b]=(0,0); changed=True
+                    set_dom(b,(0,0)); conn_dirty=True
                 if dom[b][0]>0 and dom[a][1]>0:
-                    if not trail or trail[-1][0]!=a: trail.append((a, dom[a]))
-                    dom[a]=(0,0); changed=True
-            if changed: need_conn=True
-            # connectivity over edges that may still be used
-            if need_conn and len(islands)>1:
-                need_conn=False
-                parent=list(range(len(islands)))
-                for e,(i,j,_,_) in enumerate(edges):
-                    if dom[e][1]>0:
-                        ri=i
-                        while parent[ri]!=ri: parent[ri]=parent[parent[ri]]; ri=parent[ri]
-                        rj=j
-                        while parent[rj]!=rj: parent[rj]=parent[parent[rj]]; rj=parent[rj]
-                        if ri!=rj: parent[ri]=rj
-                seen_roots=set()
-                for i in range(len(islands)):
+                    set_dom(a,(0,0)); conn_dirty=True
+        if conn_dirty and len(islands)>1:
+            parent=list(range(len(islands)))
+            for e,(i,j,_,_) in enumerate(edges):
+                if dom[e][1]>0:
                     ri=i
                     while parent[ri]!=ri: parent[ri]=parent[parent[ri]]; ri=parent[ri]
-                    seen_roots.add(ri)
-                    if len(seen_roots)>1: return False
+                    rj=j
+                    while parent[rj]!=rj: parent[rj]=parent[parent[rj]]; rj=parent[rj]
+                    if ri!=rj: parent[ri]=rj
+            roots=set()
+            for i in range(len(islands)):
+                ri=i
+                while parent[ri]!=ri: parent[ri]=parent[parent[ri]]; ri=parent[ri]
+                roots.add(ri)
+                if len(roots)>1: return False
         return True
     def search(dom):
         trail=[]
