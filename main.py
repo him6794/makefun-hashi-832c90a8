@@ -120,11 +120,12 @@ def solve(board):
             for e,old in reversed(trail): _assign(e,old,dom)
             return None
         # pick edge with smallest domain >1
-        best=None; best_sz=99
+        best=None; best_sz=99; best_x=-1
         for e,(lo,hi) in enumerate(dom):
-            if hi>lo and hi-lo+1<best_sz:
-                best=e; best_sz=hi-lo+1
-                if best_sz==2: break
+            if hi>lo and hi-lo+1<=best_sz:
+                x=len(edge_crossings[e])
+                if hi-lo+1<best_sz or x>best_x:
+                    best=e; best_sz=hi-lo+1; best_x=x
         if best is None:
             return [dom[e][0] for e in range(len(edges))]
         saved=dom[best]
