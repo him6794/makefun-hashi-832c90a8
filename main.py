@@ -64,14 +64,12 @@ def solve(board):
         def set_dom(e, nd):
             nonlocal conn_dirty
             if not trail or trail[-1][0]!=e: trail.append((e, dom[e]))
-            old=dom[e]
+            old=dom[e]; i,j=edges[e][0],edges[e][1]
             if nd!=old:
                 if old[1]>0 and nd[1]==0: conn_dirty=True
-                i,j=edges[e][0],edges[e][1]
                 ilo[i]+=nd[0]-old[0]; ihi[i]+=nd[1]-old[1]
                 ilo[j]+=nd[0]-old[0]; ihi[j]+=nd[1]-old[1]
             dom[e]=nd
-            i,j=edges[e][0],edges[e][1]
             push_island(i); push_island(j)
             for ci in edge_crossings[e]: push_cross(ci)
         while dirty or pcross:
