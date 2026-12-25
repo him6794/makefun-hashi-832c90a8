@@ -41,17 +41,28 @@ def solve(board):
     for ci,(a,b) in enumerate(crossings):
         edge_crossings[a].append(ci); edge_crossings[b].append(ci)
     from collections import deque
-    def propagate(dom, trail):
-        dirty=deque(range(len(islands))); in_d=bytearray(len(islands))
-        for i in dirty: in_d[i]=1
-        pcross=deque(range(len(crossings))); in_c=bytearray(len(crossings))
-        for ci in pcross: in_c[ci]=1
-        conn_dirty=True
+    def propagate(dom, trail, seed=None, conn0=False):
+        # seed=None: full initial scan. Otherwise seed=(island, crossing)
+        # pairs touched by the single edge assigned since the last fixpoint;
+        # set_dom cascades from there, so only affected islands/crossings run.
+        if seed is None:
+            dirty=deque(range(len(islands))); in_d=bytearray(len(islands))
+            for i in dirty: in_d[i]=1
+            pcross=deque(range(len(crossings))); in_c=bytearray(len(crossings))
+            for ci in pcross: in_c[ci]=1
+            conn_dirty=True
+        else:
+            dirty=deque(seed[0]); in_d=bytearray(len(islands))
+            for i in dirty: in_d[i]=1
+            pcross=deque(seed[1]); in_c=bytearray(len(crossings))
+            for ci in pcross: in_c[ci]=1
+            conn_dirty=conn0
         def push_island(i):
             if not in_d[i]: in_d[i]=1; dirty.append(i)
         def push_cross(ci):
             if not in_c[ci]: in_c[ci]=1; pcross.append(ci)
         def set_dom(e, nd):
+            nonlocal conn_dirty
             if not trail or trail[-1][0]!=e: trail.append((e, dom[e]))
             old=dom[e]
             if nd!=old:
@@ -105,9 +116,9 @@ def solve(board):
             ilo[i]+=nd[0]-old[0]; ihi[i]+=nd[1]-old[1]
             ilo[j]+=nd[0]-old[0]; ihi[j]+=nd[1]-old[1]
             dom[e]=nd
-    def search(dom):
+    def search(dom, seed=None, conn0=False):
         trail=[]
-        if not propagate(dom, trail):
+        if not propagate(dom, trail, seed, conn0):
             for e,old in reversed(trail): _assign(e,old,dom)
             return None
         # pick edge with smallest domain >1
@@ -119,9 +130,10 @@ def solve(board):
         if best is None:
             return [dom[e][0] for e in range(len(edges))]
         saved=dom[best]
+        bi,bj=edges[best][0],edges[best][1]
         for v in range(dom[best][1], dom[best][0]-1, -1):
             _assign(best,(v,v),dom)
-            res=search(dom)
+            res=search(dom, ((bi,bj), edge_crossings[best]), saved[1]>0 and v==0)
             if res is not None: return res
         _assign(best,saved,dom)
         for e,old in reversed(trail): _assign(e,old,dom)
