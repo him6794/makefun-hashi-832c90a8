@@ -129,7 +129,7 @@ def solve(board):
             return [dom[e][0] for e in range(len(edges))]
         saved=dom[best]
         bi,bj=edges[best][0],edges[best][1]
-        for v in range(dom[best][1], dom[best][0]-1, -1):
+        for v in range(dom[best][0], dom[best][1]+1):
             _assign(best,(v,v),dom)
             res=search(dom, ((bi,bj), edge_crossings[best]), saved[1]>0 and v==0)
             if res is not None: return res
