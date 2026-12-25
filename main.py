@@ -21,6 +21,7 @@ def solve(board):
     island_edges=[[] for _ in islands]
     for ei,(i,j,_,_) in enumerate(edges):
         island_edges[i].append(ei); island_edges[j].append(ei)
+    ilo=[0]*len(islands); ihi=[2*len(island_edges[i]) for i in range(len(islands))]
     # Crossings: map each cell on a horizontal edge to that edge, then a
     # vertical edge crosses it iff any of its cells is in the map.
     crossings=[]
@@ -52,6 +53,12 @@ def solve(board):
             if not in_c[ci]: in_c[ci]=1; pcross.append(ci)
         def set_dom(e, nd):
             if not trail or trail[-1][0]!=e: trail.append((e, dom[e]))
+            old=dom[e]
+            if nd!=old:
+                if old[1]>0 and nd[1]==0: conn_dirty=True
+                i,j=edges[e][0],edges[e][1]
+                ilo[i]+=nd[0]-old[0]; ihi[i]+=nd[1]-old[1]
+                ilo[j]+=nd[0]-old[0]; ihi[j]+=nd[1]-old[1]
             dom[e]=nd
             i,j=edges[e][0],edges[e][1]
             push_island(i); push_island(j)
@@ -60,23 +67,21 @@ def solve(board):
             while dirty:
                 i=dirty.popleft(); in_d[i]=0
                 digit=digits[i]; es=island_edges[i]
-                tlo=0; thi=0
-                for e in es:
-                    lo,hi=dom[e]; tlo+=lo; thi+=hi
+                tlo,thi=ilo[i],ihi[i]
                 if tlo>digit or thi<digit: return False
                 for e in es:
                     lo,hi=dom[e]
                     nlo=max(lo, digit-(thi-hi)); nhi=min(hi, digit-(tlo-lo))
                     if nlo>nhi: return False
                     if (nlo,nhi)!=(lo,hi):
-                        set_dom(e,(nlo,nhi)); conn_dirty=True
+                        set_dom(e,(nlo,nhi))
             while pcross:
                 ci=pcross.popleft(); in_c[ci]=0
                 a,b=crossings[ci]
                 if dom[a][0]>0 and dom[b][1]>0:
-                    set_dom(b,(0,0)); conn_dirty=True
+                    set_dom(b,(0,0))
                 if dom[b][0]>0 and dom[a][1]>0:
-                    set_dom(a,(0,0)); conn_dirty=True
+                    set_dom(a,(0,0))
         if conn_dirty and len(islands)>1:
             parent=list(range(len(islands)))
             for e,(i,j,_,_) in enumerate(edges):
@@ -93,10 +98,17 @@ def solve(board):
                 roots.add(ri)
                 if len(roots)>1: return False
         return True
+    def _assign(e, nd, dom):
+        old=dom[e]
+        if nd!=old:
+            i,j=edges[e][0],edges[e][1]
+            ilo[i]+=nd[0]-old[0]; ihi[i]+=nd[1]-old[1]
+            ilo[j]+=nd[0]-old[0]; ihi[j]+=nd[1]-old[1]
+            dom[e]=nd
     def search(dom):
         trail=[]
         if not propagate(dom, trail):
-            for e,old in reversed(trail): dom[e]=old
+            for e,old in reversed(trail): _assign(e,old,dom)
             return None
         # pick edge with smallest domain >1
         best=None; best_sz=99
@@ -108,11 +120,11 @@ def solve(board):
             return [dom[e][0] for e in range(len(edges))]
         saved=dom[best]
         for v in range(dom[best][1], dom[best][0]-1, -1):
-            dom[best]=(v,v)
+            _assign(best,(v,v),dom)
             res=search(dom)
             if res is not None: return res
-        dom[best]=saved
-        for e,old in reversed(trail): dom[e]=old
+        _assign(best,saved,dom)
+        for e,old in reversed(trail): _assign(e,old,dom)
         return None
     vals=search([(0,2)]*len(edges))
     out=[list(row) for row in board]
